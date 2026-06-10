@@ -10,6 +10,9 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtCore import Qt
 
+from database.database import db
+from ui.team_dialog import TeamDialog
+
 
 class TeamsPage(QWidget):
 
@@ -34,6 +37,10 @@ class TeamsPage(QWidget):
         self.add_button = QPushButton("+ Ajouter une équipe")
         self.add_button.setFixedHeight(40)
 
+        self.add_button.clicked.connect(
+            self.add_team
+        )
+
         top_bar.addWidget(self.add_button)
         top_bar.addStretch()
 
@@ -44,28 +51,11 @@ class TeamsPage(QWidget):
         self.table.setColumnCount(4)
 
         self.table.setHorizontalHeaderLabels([
-            "N°",
+            "ID",
             "Equipe",
             "Joueur 1",
             "Joueur 2"
         ])
-
-        self.table.setRowCount(3)
-
-        self.table.setItem(0,0,QTableWidgetItem("1"))
-        self.table.setItem(0,1,QTableWidgetItem("Les Cochonnets"))
-        self.table.setItem(0,2,QTableWidgetItem("Jean"))
-        self.table.setItem(0,3,QTableWidgetItem("Paul"))
-
-        self.table.setItem(1,0,QTableWidgetItem("2"))
-        self.table.setItem(1,1,QTableWidgetItem("Les Pastis"))
-        self.table.setItem(1,2,QTableWidgetItem("Marc"))
-        self.table.setItem(1,3,QTableWidgetItem("Luc"))
-
-        self.table.setItem(2,0,QTableWidgetItem("3"))
-        self.table.setItem(2,1,QTableWidgetItem("Team Apéro"))
-        self.table.setItem(2,2,QTableWidgetItem("Tom"))
-        self.table.setItem(2,3,QTableWidgetItem("Max"))
 
         layout.addWidget(self.table)
 
@@ -84,3 +74,40 @@ class TeamsPage(QWidget):
                 font-weight:bold;
             }
         """)
+
+        self.load_teams()
+
+    def load_teams(self):
+
+        teams = db.get_teams()
+
+        self.table.setRowCount(len(teams))
+
+        for row, team in enumerate(teams):
+
+            self.table.setItem(
+                row, 0,
+                QTableWidgetItem(str(team[0]))
+            )
+
+            self.table.setItem(
+                row, 1,
+                QTableWidgetItem(team[1])
+            )
+
+            self.table.setItem(
+                row, 2,
+                QTableWidgetItem(team[2])
+            )
+
+            self.table.setItem(
+                row, 3,
+                QTableWidgetItem(team[3])
+            )
+
+    def add_team(self):
+
+        dialog = TeamDialog()
+
+        if dialog.exec():
+            self.load_teams()

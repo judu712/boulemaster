@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 from ui.pages.home_page import HomePage
 from ui.pages.teams_page import TeamsPage
+from ui.pages.settings_page import SettingsPage
 
 
 class MainWindow(QMainWindow):
@@ -63,13 +64,29 @@ class MainWindow(QMainWindow):
         # PAGES
         # ======================
 
+        # 0
         self.stack.addWidget(HomePage())
+
+        # 1
         self.stack.addWidget(TeamsPage())
 
-        # Pages vides temporaires
-        for _ in range(6):
-            page = QWidget()
-            self.stack.addWidget(page)
+        # 2 Matchs
+        self.stack.addWidget(QWidget())
+
+        # 3 Classement
+        self.stack.addWidget(QWidget())
+
+        # 4 Phases Finales
+        self.stack.addWidget(QWidget())
+
+        # 5 Écran TV
+        self.stack.addWidget(QWidget())
+
+        # 6 Statistiques
+        self.stack.addWidget(QWidget())
+
+        # 7 Paramètres
+        self.stack.addWidget(SettingsPage())
 
         main_layout.addWidget(menu_widget)
         main_layout.addWidget(self.stack)
