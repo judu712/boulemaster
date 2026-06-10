@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (
 
 from ui.pages.home_page import HomePage
 from ui.pages.teams_page import TeamsPage
+from ui.pages.matches_page import MatchesPage
+from ui.pages.ranking_page import RankingPage
 from ui.pages.settings_page import SettingsPage
 
 
@@ -24,10 +26,6 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
         main_layout = QHBoxLayout(central_widget)
-
-        # ======================
-        # MENU GAUCHE
-        # ======================
 
         menu_widget = QWidget()
         menu_widget.setFixedWidth(240)
@@ -60,40 +58,21 @@ class MainWindow(QMainWindow):
 
         menu_layout.addStretch()
 
-        # ======================
-        # PAGES
-        # ======================
+        # Pages
 
-        # 0
         self.stack.addWidget(HomePage())
-
-        # 1
         self.stack.addWidget(TeamsPage())
+        self.stack.addWidget(MatchesPage())
+        self.stack.addWidget(RankingPage())
 
-        # 2 Matchs
-        self.stack.addWidget(QWidget())
+        self.stack.addWidget(QWidget())  # Finales
+        self.stack.addWidget(QWidget())  # TV
+        self.stack.addWidget(QWidget())  # Stats
 
-        # 3 Classement
-        self.stack.addWidget(QWidget())
-
-        # 4 Phases Finales
-        self.stack.addWidget(QWidget())
-
-        # 5 Écran TV
-        self.stack.addWidget(QWidget())
-
-        # 6 Statistiques
-        self.stack.addWidget(QWidget())
-
-        # 7 Paramètres
         self.stack.addWidget(SettingsPage())
 
         main_layout.addWidget(menu_widget)
         main_layout.addWidget(self.stack)
-
-        # ======================
-        # STYLE
-        # ======================
 
         self.setStyleSheet("""
 

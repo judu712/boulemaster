@@ -8,7 +8,10 @@ class Database:
 
     def __init__(self):
         self.conn = sqlite3.connect(DB_PATH)
+
         self.create_tables()
+        self.create_ranking_table()
+        self.sync_rankings()
 
     def create_tables(self):
 
@@ -62,6 +65,172 @@ class Database:
         self.conn.commit()
 
     # ======================
+    # CLASSEMENT
+    # ======================
+
+    def create_ranking_table(self):
+
+        cursor = self.conn.cursor()
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS rankings (
+                team_name TEXT PRIMARY KEY,
+                played INTEGER DEFAULT 0,
+                wins INTEGER DEFAULT 0,
+                draws INTEGER DEFAULT 0,
+                losses INTEGER DEFAULT 0,
+                points INTEGER DEFAULT 0,
+                score_diff INTEGER DEFAULT 0
+            )
+        """)
+
+        self.conn.commit()
+
+    def sync_rankings(self):
+
+        cursor = self.conn.cursor()
+
+        cursor.execute("""
+            SELECT team_name
+            FROM teams
+        """)
+
+        teams = cursor.fetchall()
+
+        for team in teams:
+
+            cursor.execute("""
+                INSERT OR IGNORE INTO rankings(
+                    team_name
+                )
+                VALUES (?)
+            """, (team[0],))
+
+        self.conn.commit()
+
+    def update_ranking(
+        self,
+        team_a,
+        team_b,
+        score_a,
+        score_b
+    ):
+
+        cursor = self.conn.cursor()
+
+        settings = self.get_settings()
+
+        win_points = settings[3]
+        draw_points = settings[4]
+        loss_points = settings[5]
+
+        diff_a = score_a - score_b
+        diff_b = score_b - score_a
+
+        # Match joué
+        cursor.execute("""
+            UPDATE rankings
+            SET played = played + 1
+            WHERE team_name = ?
+        """, (team_a,))
+
+        cursor.execute("""
+            UPDATE rankings
+            SET played = played + 1
+            WHERE team_name = ?
+        """, (team_b,))
+
+        # Différence de points
+        cursor.execute("""
+            UPDATE rankings
+            SET score_diff = score_diff + ?
+            WHERE team_name = ?
+        """, (diff_a, team_a))
+
+        cursor.execute("""
+            UPDATE rankings
+            SET score_diff = score_diff + ?
+            WHERE team_name = ?
+        """, (diff_b, team_b))
+
+        # Victoire A
+        if score_a > score_b:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    wins = wins + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                win_points,
+                team_a
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    losses = losses + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                loss_points,
+                team_b
+            ))
+
+        # Victoire B
+        elif score_b > score_a:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    wins = wins + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                win_points,
+                team_b
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    losses = losses + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                loss_points,
+                team_a
+            ))
+
+        # Match nul
+        else:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    draws = draws + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                draw_points,
+                team_a
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    draws = draws + 1,
+                    points = points + ?
+                WHERE team_name = ?
+            """, (
+                draw_points,
+                team_b
+            ))
+
+        self.conn.commit()
+
+    # ======================
     # EQUIPES
     # ======================
 
@@ -70,9 +239,24 @@ class Database:
         cursor = self.conn.cursor()
 
         cursor.execute("""
-            INSERT INTO teams(team_name, player1, player2)
+            INSERT INTO teams(
+                team_name,
+                player1,
+                player2
+            )
             VALUES (?, ?, ?)
-        """, (team_name, player1, player2))
+        """, (
+            team_name,
+            player1,
+            player2
+        ))
+
+        cursor.execute("""
+            INSERT OR IGNORE INTO rankings(
+                team_name
+            )
+            VALUES (?)
+        """, (team_name,))
 
         self.conn.commit()
 
@@ -81,9 +265,35 @@ class Database:
         cursor = self.conn.cursor()
 
         cursor.execute("""
-            SELECT id, team_name, player1, player2
+            SELECT
+                id,
+                team_name,
+                player1,
+                player2
             FROM teams
             ORDER BY id
+        """)
+
+        return cursor.fetchall()
+
+    def get_rankings(self):
+
+        cursor = self.conn.cursor()
+
+        cursor.execute("""
+            SELECT
+                team_name,
+                played,
+                wins,
+                draws,
+                losses,
+                points,
+                score_diff
+            FROM rankings
+            ORDER BY
+                points DESC,
+                score_diff DESC,
+                team_name ASC
         """)
 
         return cursor.fetchall()
