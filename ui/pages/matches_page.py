@@ -25,6 +25,9 @@ class MatchCard(QFrame):
 
         self.validated = False
 
+        self.score_saved_a = 0
+        self.score_saved_b = 0
+
         layout = QVBoxLayout(self)
 
         self.status_label = QLabel(
@@ -149,6 +152,7 @@ class MatchesPage(QWidget):
         self.cards_layout = QHBoxLayout()
 
         settings = db.get_settings()
+
         terrains = settings[1]
 
         for terrain in range(1, terrains + 1):
@@ -210,6 +214,9 @@ class MatchesPage(QWidget):
             card.score_a.setValue(0)
             card.score_b.setValue(0)
 
+            card.score_saved_a = 0
+            card.score_saved_b = 0
+
             card.status_label.setText(
                 "🟡 En attente"
             )
@@ -217,6 +224,7 @@ class MatchesPage(QWidget):
             card.validated = False
 
             card.validate_button.setEnabled(True)
+
             card.validate_button.setText(
                 "Valider"
             )
@@ -247,6 +255,9 @@ class MatchesPage(QWidget):
             score_b
         )
 
+        card.score_saved_a = score_a
+        card.score_saved_b = score_b
+
         card.validated = True
 
         card.status_label.setText(
@@ -264,6 +275,13 @@ class MatchesPage(QWidget):
         )
 
     def edit_match(self, card):
+
+        db.remove_ranking(
+            card.team_a.text(),
+            card.team_b.text(),
+            card.score_saved_a,
+            card.score_saved_b
+        )
 
         card.validated = False
 

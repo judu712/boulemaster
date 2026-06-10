@@ -127,7 +127,6 @@ class Database:
         diff_a = score_a - score_b
         diff_b = score_b - score_a
 
-        # Match joué
         cursor.execute("""
             UPDATE rankings
             SET played = played + 1
@@ -140,7 +139,6 @@ class Database:
             WHERE team_name = ?
         """, (team_b,))
 
-        # Différence de points
         cursor.execute("""
             UPDATE rankings
             SET score_diff = score_diff + ?
@@ -153,7 +151,6 @@ class Database:
             WHERE team_name = ?
         """, (diff_b, team_b))
 
-        # Victoire A
         if score_a > score_b:
 
             cursor.execute("""
@@ -178,7 +175,6 @@ class Database:
                 team_b
             ))
 
-        # Victoire B
         elif score_b > score_a:
 
             cursor.execute("""
@@ -203,7 +199,6 @@ class Database:
                 team_a
             ))
 
-        # Match nul
         else:
 
             cursor.execute("""
@@ -222,6 +217,123 @@ class Database:
                 SET
                     draws = draws + 1,
                     points = points + ?
+                WHERE team_name = ?
+            """, (
+                draw_points,
+                team_b
+            ))
+
+        self.conn.commit()
+
+    def remove_ranking(
+        self,
+        team_a,
+        team_b,
+        score_a,
+        score_b
+    ):
+
+        cursor = self.conn.cursor()
+
+        settings = self.get_settings()
+
+        win_points = settings[3]
+        draw_points = settings[4]
+        loss_points = settings[5]
+
+        diff_a = score_a - score_b
+        diff_b = score_b - score_a
+
+        cursor.execute("""
+            UPDATE rankings
+            SET played = played - 1
+            WHERE team_name = ?
+        """, (team_a,))
+
+        cursor.execute("""
+            UPDATE rankings
+            SET played = played - 1
+            WHERE team_name = ?
+        """, (team_b,))
+
+        cursor.execute("""
+            UPDATE rankings
+            SET score_diff = score_diff - ?
+            WHERE team_name = ?
+        """, (diff_a, team_a))
+
+        cursor.execute("""
+            UPDATE rankings
+            SET score_diff = score_diff - ?
+            WHERE team_name = ?
+        """, (diff_b, team_b))
+
+        if score_a > score_b:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    wins = wins - 1,
+                    points = points - ?
+                WHERE team_name = ?
+            """, (
+                win_points,
+                team_a
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    losses = losses - 1,
+                    points = points - ?
+                WHERE team_name = ?
+            """, (
+                loss_points,
+                team_b
+            ))
+
+        elif score_b > score_a:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    wins = wins - 1,
+                    points = points - ?
+                WHERE team_name = ?
+            """, (
+                win_points,
+                team_b
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    losses = losses - 1,
+                    points = points - ?
+                WHERE team_name = ?
+            """, (
+                loss_points,
+                team_a
+            ))
+
+        else:
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    draws = draws - 1,
+                    points = points - ?
+                WHERE team_name = ?
+            """, (
+                draw_points,
+                team_a
+            ))
+
+            cursor.execute("""
+                UPDATE rankings
+                SET
+                    draws = draws - 1,
+                    points = points - ?
                 WHERE team_name = ?
             """, (
                 draw_points,
