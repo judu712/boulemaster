@@ -21,9 +21,19 @@ class MatchCard(QFrame):
 
         super().__init__()
 
-        self.setFixedSize(280, 320)
+        self.setFixedSize(300, 380)
+
+        self.validated = False
 
         layout = QVBoxLayout(self)
+
+        self.status_label = QLabel(
+            "🟡 En attente"
+        )
+
+        self.status_label.setAlignment(
+            Qt.AlignCenter
+        )
 
         self.terrain_label = QLabel(
             f"🏟 Terrain {terrain}"
@@ -52,6 +62,13 @@ class MatchCard(QFrame):
             "Valider"
         )
 
+        self.edit_button = QPushButton(
+            "Modifier"
+        )
+
+        self.edit_button.setEnabled(False)
+
+        layout.addWidget(self.status_label)
         layout.addWidget(self.terrain_label)
 
         layout.addStretch()
@@ -67,6 +84,7 @@ class MatchCard(QFrame):
         layout.addStretch()
 
         layout.addWidget(self.validate_button)
+        layout.addWidget(self.edit_button)
 
         self.setStyleSheet("""
             QFrame{
@@ -131,7 +149,6 @@ class MatchesPage(QWidget):
         self.cards_layout = QHBoxLayout()
 
         settings = db.get_settings()
-
         terrains = settings[1]
 
         for terrain in range(1, terrains + 1):
@@ -141,6 +158,11 @@ class MatchesPage(QWidget):
             card.validate_button.clicked.connect(
                 lambda checked=False, c=card:
                 self.validate_match(c)
+            )
+
+            card.edit_button.clicked.connect(
+                lambda checked=False, c=card:
+                self.edit_match(c)
             )
 
             self.cards.append(card)
@@ -180,13 +202,31 @@ class MatchesPage(QWidget):
 
             team_a, team_b = match
 
-            self.cards[index].team_a.setText(team_a)
-            self.cards[index].team_b.setText(team_b)
+            card = self.cards[index]
 
-            self.cards[index].score_a.setValue(0)
-            self.cards[index].score_b.setValue(0)
+            card.team_a.setText(team_a)
+            card.team_b.setText(team_b)
+
+            card.score_a.setValue(0)
+            card.score_b.setValue(0)
+
+            card.status_label.setText(
+                "🟡 En attente"
+            )
+
+            card.validated = False
+
+            card.validate_button.setEnabled(True)
+            card.validate_button.setText(
+                "Valider"
+            )
+
+            card.edit_button.setEnabled(False)
 
     def validate_match(self, card):
+
+        if card.validated:
+            return
 
         team_a = card.team_a.text()
         team_b = card.team_b.text()
@@ -207,14 +247,36 @@ class MatchesPage(QWidget):
             score_b
         )
 
+        card.validated = True
+
+        card.status_label.setText(
+            "🟢 Validé"
+        )
+
+        card.validate_button.setEnabled(False)
+
+        card.edit_button.setEnabled(True)
+
         QMessageBox.information(
             self,
             "Résultat enregistré",
             f"{team_a} {score_a} - {score_b} {team_b}"
         )
 
-        card.validate_button.setEnabled(False)
+    def edit_match(self, card):
 
-        card.validate_button.setText(
-            "Validé ✓"
+        card.validated = False
+
+        card.status_label.setText(
+            "🔵 Modification"
+        )
+
+        card.validate_button.setEnabled(True)
+
+        card.edit_button.setEnabled(False)
+
+        QMessageBox.information(
+            self,
+            "Modification",
+            "Vous pouvez corriger le score puis revalider."
         )
